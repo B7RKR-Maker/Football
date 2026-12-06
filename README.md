@@ -11,7 +11,7 @@ ClubFirst is a multi-competition football companion for Android. It is designed 
 - The app calculates league tables from completed results rather than displaying invented standings.
 - Goal-scorer views are shown only where the source provides goal-event rows.
 - News headlines are read from the BBC Sport football RSS feed. Full articles remain on the publisher's website.
-- Data is cached only for the current app session at present; the app refreshes the selected competition from the published CSV files when opened or refreshed.
+- The selected competition, scorer records and news feed are cached locally; the app attempts to refresh them from their published sources and falls back to cached copies when offline.
 
 ## Data sources and limitations
 
