@@ -151,11 +151,11 @@ private suspend fun loadNews(context: Context): List<NewsStory> = withContext(Di
         val parser = XmlPullParserFactory.newInstance().newPullParser()
         parser.setInput(raw.reader())
         val out = mutableListOf<NewsStory>()
-        var title = ""; var link = ""; var desc = ""; var date = ""; var inside = ""
+        var title = ""; var link = ""; var desc = ""; var date = ""; var inside = ""; var imageUrl: String? = null
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT && out.size < 35) {
             when (event) {
-                XmlPullParser.START_TAG -> inside = parser.name
+                XmlPullParser.START_TAG -> { inside = parser.name; if (parser.name.endsWith("thumbnail") || parser.name.endsWith("content")) imageUrl = parser.getAttributeValue(null, "url") }
                 XmlPullParser.TEXT -> when (inside) {
                     "title" -> title += parser.text
                     "link" -> link += parser.text
@@ -163,8 +163,8 @@ private suspend fun loadNews(context: Context): List<NewsStory> = withContext(Di
                     "pubDate" -> date += parser.text
                 }
                 XmlPullParser.END_TAG -> if (parser.name == "item") {
-                    if (title.isNotBlank() && link.startsWith("http")) out.add(NewsStory(title, desc.replace(Regex("<[^>]*>"), "").take(220), link, date))
-                    title = ""; link = ""; desc = ""; date = ""
+                    if (title.isNotBlank() && link.startsWith("http")) out.add(NewsStory(title, desc.replace(Regex("<[^>]*>"), "").take(220), link, date, imageUrl))
+                    title = ""; link = ""; desc = ""; date = ""; imageUrl = null
                 }
             }
             event = parser.next()
@@ -444,6 +444,7 @@ private fun ClubFirstApp() {
         items(news) { story ->
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { onOpen(story.url) }) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (!story.image.isNullOrBlank()) AsyncImage(story.image, null, Modifier.fillMaxWidth().height(155.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
                     Text(story.source.uppercase(), color = Color(0xFFB7F36B), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Text(story.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (story.summary.isNotBlank()) Text(story.summary, maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
