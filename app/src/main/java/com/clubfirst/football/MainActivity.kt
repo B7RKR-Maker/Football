@@ -176,15 +176,20 @@ private suspend fun loadNews(context: Context): List<NewsStory> = withContext(Di
 private fun buildTable(matches: List<MatchRecord>): List<TableRow> {
     data class MutableRow(var p: Int = 0, var w: Int = 0, var d: Int = 0, var l: Int = 0, var gf: Int = 0, var ga: Int = 0, var pts: Int = 0)
     val table = mutableMapOf<String, MutableRow>()
+    val form = mutableMapOf<String, MutableList<Char>>()
     fun team(name: String) = table.getOrPut(name) { MutableRow() }
-    matches.filter { it.played }.forEach { m ->
+    matches.filter { it.played }.sortedBy { it.date }.forEach { m ->
         val hg = m.homeGoals ?: return@forEach
         val ag = m.awayGoals ?: return@forEach
         val h = team(m.home); val a = team(m.away)
         h.p++; a.p++; h.gf += hg; h.ga += ag; a.gf += ag; a.ga += hg
-        when { hg > ag -> { h.w++; h.pts += 3; a.l++ }; hg < ag -> { a.w++; a.pts += 3; h.l++ }; else -> { h.d++; a.d++; h.pts++; a.pts++ } }
+        when {
+            hg > ag -> { h.w++; h.pts += 3; a.l++; form.getOrPut(m.home) { mutableListOf() }.add('W'); form.getOrPut(m.away) { mutableListOf() }.add('L') }
+            hg < ag -> { a.w++; a.pts += 3; h.l++; form.getOrPut(m.home) { mutableListOf() }.add('L'); form.getOrPut(m.away) { mutableListOf() }.add('W') }
+            else -> { h.d++; a.d++; h.pts++; a.pts++; form.getOrPut(m.home) { mutableListOf() }.add('D'); form.getOrPut(m.away) { mutableListOf() }.add('D') }
+        }
     }
-    return table.map { (name, r) -> TableRow(name, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts) }
+    return table.map { (name, r) -> TableRow(name, r.p, r.w, r.d, r.l, r.gf, r.ga, r.pts, form[name]?.takeLast(5)?.joinToString("") ?: "") }
         .sortedWith(compareByDescending<TableRow> { it.points }.thenByDescending { it.goalDifference }.thenByDescending { it.goalsFor })
 }
 
@@ -550,7 +555,7 @@ private fun ClubFirstApp() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("#", Modifier.width(28.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("Club", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        listOf("P","W","D","L","GD","Pts").forEach { Text(it, Modifier.width(if (it == "Pts") 36.dp else 27.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        listOf("P","W","D","L","GD","Form","Pts").forEach { Text(it, Modifier.width(when (it) { "Pts" -> 36.dp; "Form" -> 48.dp; else -> 27.dp }), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -565,6 +570,7 @@ private fun ClubFirstApp() {
             Text(row.lost.toString(), Modifier.width(27.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodySmall)
             Text(row.goalDifference.toString(), Modifier.width(27.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodySmall)
         } else Text(row.goalDifference.toString(), Modifier.width(27.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodySmall)
+        Text(row.form, Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
         Text(row.points.toString(), Modifier.width(36.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End, fontWeight = FontWeight.Black, color = Color(0xFFB7F36B))
     }
 }
