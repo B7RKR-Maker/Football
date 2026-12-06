@@ -67,7 +67,13 @@ private suspend fun fetchText(url: String): String = withContext(Dispatchers.IO)
     } finally { connection.disconnect() }
 }
 
-private suspend fun fetchCached(context: Context, key: String, url: String): String {\n    val prefs = context.getSharedPreferences("clubfirst_data", Context.MODE_PRIVATE)\n    return runCatching { fetchText(url).also { prefs.edit().putString(key, it).apply() } }\n        .getOrElse { prefs.getString(key, "").orEmpty() }\n}\n\nprivate fun csvRows(raw: String): List<List<String>> {
+private suspend fun fetchCached(context: Context, key: String, url: String): String {
+    val prefs = context.getSharedPreferences("clubfirst_data", Context.MODE_PRIVATE)
+    return runCatching { fetchText(url).also { prefs.edit().putString(key, it).apply() } }
+        .getOrElse { prefs.getString(key, "").orEmpty() }
+}
+
+private fun csvRows(raw: String): List<List<String>> {
     val rows = mutableListOf<List<String>>()
     var row = mutableListOf<String>()
     val field = StringBuilder()
