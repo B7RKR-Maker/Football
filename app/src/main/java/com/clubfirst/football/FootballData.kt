@@ -105,5 +105,5 @@ data class MatchRecord(
 data class TableRow(val team: String, val played: Int, val won: Int, val drawn: Int, val lost: Int, val goalsFor: Int, val goalsAgainst: Int, val points: Int, val form: String = "") {
     val goalDifference: Int get() = goalsFor - goalsAgainst
 }
-data class ScorerRecord(val name: String, val club: String, val goals: Int)
+data class ScorerRecord(val name: String, val club: String, val goals: Int, val matches: Int = 0)
 data class NewsStory(val title: String, val summary: String, val url: String, val date: String, val image: String? = null, val source: String = "BBC Sport")
