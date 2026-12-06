@@ -133,7 +133,7 @@ private suspend fun loadScorers(competition: Competition): List<ScorerRecord> = 
         fun v(row: List<String>, key: String) = row.getOrNull(h[key] ?: -1).orEmpty()
         rows.drop(1).mapNotNull { row ->
             val name = v(row, "scorer").trim()
-            if (name.isBlank()) null else ScorerRecord(name, v(row, "home").ifBlank { v(row, "away") }, 1)
+            if (name.isBlank()) null else ScorerRecord(name, v(row, "home") + " vs " + v(row, "away"), 1)
         }.groupBy { it.name to it.club }.map { (key, list) -> ScorerRecord(key.first, key.second, list.size) }.sortedByDescending { it.goals }
     }.getOrDefault(emptyList())
 }
@@ -191,7 +191,7 @@ private fun ClubFirstApp() {
     var fixtures by remember { mutableStateOf(emptyList<MatchRecord>()) }
     var scorers by remember { mutableStateOf(emptyList<ScorerRecord>()) }
     var news by remember { mutableStateOf(emptyList<NewsStory>()) }
-    var loading by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }\n    var reloadToken by remember { mutableIntStateOf(0) }
     var dataError by remember { mutableStateOf("") }
     var newsLoading by remember { mutableStateOf(false) }
     var selectedTeam by remember { mutableStateOf("") }
@@ -201,7 +201,7 @@ private fun ClubFirstApp() {
     var savedTeams by remember { mutableStateOf(prefs.getStringSet("savedTeams", emptySet())?.toSet() ?: emptySet()) }
     var dark by remember { mutableStateOf(true) }
 
-    LaunchedEffect(competition.id) {
+    LaunchedEffect(competition.id, reloadToken) {
         loading = true; dataError = ""
         val loaded = loadCompetition(competition)
         results = loaded.first; fixtures = loaded.second
@@ -245,7 +245,7 @@ private fun ClubFirstApp() {
             } else when (page) {
                 "Home" -> HomeScreen(competition, results, fixtures, loading, dataError, onCompetition = { competition = it; page = "Matches" }, onTeam = { selectedTeam = it; page = "Club" }, onNavigate = { page = it }, modifier = modifier)
                 "Explore" -> ExploreScreen(competition, onSelect = { competition = it; page = "Matches" }, modifier = modifier)
-                "Matches" -> MatchesScreen(competition, results, fixtures, loading, dataError, onTeam = { selectedTeam = it; page = "Club" }, onRefresh = { page = "Matches"; competition = competition }, modifier = modifier)
+                "Matches" -> MatchesScreen(competition, results, fixtures, loading, dataError, onTeam = { selectedTeam = it; page = "Club" }, onRefresh = { reloadToken++ }, modifier = modifier)
                 "Players" -> PlayersScreen(competition, scorers, loading, onPlayer = { selectedPlayer = it }, modifier = modifier)
                 "News" -> NewsScreen(news, newsLoading, onOpen = { openUrl(context, it) }, modifier = modifier)
                 "Club" -> ClubScreen(selectedTeam, competition, results, fixtures, savedTeams.contains(selectedTeam), onSave = {
@@ -254,7 +254,7 @@ private fun ClubFirstApp() {
                     savedTeams = next; prefs.edit().putStringSet("savedTeams", next).apply()
                 }, onOpen = { openUrl(context, it) }, modifier = modifier)
             }
-            selectedPlayer?.let { player -> AlertDialog(onDismissRequest = { selectedPlayer = null }, title = { Text(player.name) }, text = { Text("Recorded goals in ${competition.name}: ${player.goals}\nClub recorded in source data: ${player.club}\n\nThis profile only shows scorer information supplied by the dataset; it does not invent age, position or career statistics.") }, confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("Close") } }) }
+            selectedPlayer?.let { player -> AlertDialog(onDismissRequest = { selectedPlayer = null }, title = { Text(player.name) }, text = { Text("Recorded goals in ${competition.name}: ${player.goals}\nMatch recorded in source data: ${player.club}\n\nThis profile only shows scorer information supplied by the dataset; it does not invent age, position or career statistics.") }, confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("Close") } }) }
         }
     }
 }
@@ -323,7 +323,7 @@ Every club.", color = Color.White, style = MaterialTheme.typography.headlineLarg
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Public, null, tint = Color(0xFFB7F36B), modifier = Modifier.size(30.dp))
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) { Text("Explore 20 competitions", fontWeight = FontWeight.Bold); Text("Top divisions and European cups from across the world.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.weight(1f)) { Text("Explore 80 competitions", fontWeight = FontWeight.Bold); Text("Top divisions and European cups from across the world.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     IconButton(onClick = { onNavigate("Explore") }) { Icon(Icons.Default.ArrowForward, null) }
                 }
             }
@@ -397,7 +397,7 @@ Every club.", color = Color.White, style = MaterialTheme.typography.headlineLarg
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null) }
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) { Text(scorer.name, fontWeight = FontWeight.Bold); Text(scorer.club, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.weight(1f)) { Text(scorer.name, fontWeight = FontWeight.Bold); Text("Scored in: ${scorer.club}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("${scorer.goals} goals", color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold)
                 }
             }
