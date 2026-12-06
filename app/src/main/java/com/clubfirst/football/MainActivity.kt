@@ -272,7 +272,8 @@ private fun ClubFirstApp() {
     onCompetition: (Competition) -> Unit, onTeam: (String) -> Unit, onNavigate: (String) -> Unit, modifier: Modifier
 ) {
     val table = remember(results) { buildTable(results) }
-    val today = LocalDate.now().toString()\n    val upcoming = remember(fixtures, today) { fixtures.filter { it.date >= today }.sortedBy { it.date }.take(4) }
+    val today = LocalDate.now().toString()
+    val upcoming = remember(fixtures, today) { fixtures.filter { it.date >= today }.sortedBy { it.date }.take(4) }
     val recent = remember(results) { results.filter { it.played }.sortedByDescending { it.date }.take(4) }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
