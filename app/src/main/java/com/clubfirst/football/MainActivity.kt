@@ -495,11 +495,11 @@ private fun ClubFirstApp() {
     }
 }
 
-@Composable private fun SearchResults(query: String, competition: Competition, results: List<MatchRecord>, fixtures: List<MatchRecord>, onCompetition: (Competition) -> Unit, onTeam: (String) -> Unit) {
+@Composable private fun SearchResults(query: String, competition: Competition, results: List<MatchRecord>, fixtures: List<MatchRecord>, onCompetition: (Competition) -> Unit, onTeam: (String) -> Unit, modifier: Modifier) {
     val q = query.trim()
     val comps = FootballCatalog.competitions.filter { it.name.contains(q, true) || it.country.contains(q, true) }
     val teams = (results.flatMap { listOf(it.home, it.away) } + fixtures.flatMap { listOf(it.home, it.away) }).distinct().filter { it.contains(q, true) }.take(30)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("SEARCH RESULTS", color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold); Text("For “$q”", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black) }
         item { Text("COMPETITIONS", fontWeight = FontWeight.Bold) }
         items(comps) { c -> Card(Modifier.fillMaxWidth().clickable { onCompetition(c) }) { Text("${c.name} · ${c.country}", Modifier.padding(15.dp), fontWeight = FontWeight.SemiBold) } }
