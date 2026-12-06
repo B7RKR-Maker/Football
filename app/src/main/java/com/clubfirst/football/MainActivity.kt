@@ -467,7 +467,7 @@ Every club.", color = Color.White, style = MaterialTheme.typography.headlineLarg
         item { Text("RECENT RESULTS", Modifier.padding(horizontal = 18.dp), color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold) }
         if (played.isEmpty()) item { InfoCard("No completed match records for this club in the current data file.") }
         items(played.sortedByDescending { it.date }.take(10)) { MatchCard(it) {} }
-        item { Button(onClick = { onOpen(competition.officialUrl) }, Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { Text("Visit official competition website") } }
+        if (competition.officialUrl.isNotBlank()) item { Button(onClick = { onOpen(competition.officialUrl) }, Modifier.fillMaxWidth().padding(horizontal = 18.dp)) { Text("Visit official competition website") } }
         item { Text("Club information and crests are not reproduced here without a verified, reusable source. This profile is built from the selected competition's match data.", Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
