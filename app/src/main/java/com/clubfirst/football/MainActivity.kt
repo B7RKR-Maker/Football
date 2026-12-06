@@ -35,7 +35,7 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
+import java.util.Locale\nimport java.time.LocalDate
 
 private const val HERO = "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1400&auto=format&fit=crop"
 private const val ACTION = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop"
@@ -264,7 +264,7 @@ private fun ClubFirstApp() {
     onCompetition: (Competition) -> Unit, onTeam: (String) -> Unit, onNavigate: (String) -> Unit, modifier: Modifier
 ) {
     val table = remember(results) { buildTable(results) }
-    val upcoming = remember(fixtures) { fixtures.sortedBy { it.date }.take(4) }
+    val today = LocalDate.now().toString()\n    val upcoming = remember(fixtures, today) { fixtures.filter { it.date >= today }.sortedBy { it.date }.take(4) }
     val recent = remember(results) { results.filter { it.played }.sortedByDescending { it.date }.take(4) }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
@@ -435,7 +435,7 @@ Every club.", color = Color.White, style = MaterialTheme.typography.headlineLarg
 
 @Composable private fun ClubScreen(team: String, competition: Competition, results: List<MatchRecord>, fixtures: List<MatchRecord>, saved: Boolean, onSave: () -> Unit, onOpen: (String) -> Unit, modifier: Modifier) {
     val played = results.filter { it.played && (it.home == team || it.away == team) }
-    val upcoming = fixtures.filter { it.home == team || it.away == team }.sortedBy { it.date }
+    val upcoming = fixtures.filter { it.date >= LocalDate.now().toString() && (it.home == team || it.away == team) }.sortedBy { it.date }
     val wins = played.count { (it.home == team && (it.homeGoals ?: 0) > (it.awayGoals ?: 0)) || (it.away == team && (it.awayGoals ?: 0) > (it.homeGoals ?: 0)) }
     val goalsFor = played.sumOf { if (it.home == team) it.homeGoals ?: 0 else it.awayGoals ?: 0 }
     val goalsAgainst = played.sumOf { if (it.home == team) it.awayGoals ?: 0 else it.homeGoals ?: 0 }
