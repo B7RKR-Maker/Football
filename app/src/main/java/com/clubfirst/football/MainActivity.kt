@@ -141,7 +141,7 @@ private suspend fun loadScorers(context: Context, competition: Competition): Lis
         rows.drop(1).mapNotNull { row ->
             val name = v(row, "scorer").trim()
             if (name.isBlank()) null else ScorerRecord(name, v(row, "home") + " vs " + v(row, "away"), 1)
-        }.groupBy { it.name to it.club }.map { (key, list) -> ScorerRecord(key.first, key.second, list.size) }.sortedByDescending { it.goals }
+        }.groupBy { it.name }.map { (name, list) -> ScorerRecord(name, list.map { it.club }.distinct().take(4).joinToString(" · "), list.size, list.map { it.club }.distinct().size) }.sortedByDescending { it.goals }
     }.getOrDefault(emptyList())
 }
 
@@ -267,7 +267,7 @@ private fun ClubFirstApp() {
                     savedTeams = next; prefs.edit().putStringSet("savedTeams", next).apply()
                 }, onOpen = { openUrl(context, it) }, modifier = modifier)
             }
-            selectedPlayer?.let { player -> AlertDialog(onDismissRequest = { selectedPlayer = null }, title = { Text(player.name) }, text = { Text("Recorded goals in ${competition.name}: ${player.goals}\nMatch recorded in source data: ${player.club}\n\nThis profile only shows scorer information supplied by the dataset; it does not invent age, position or career statistics.") }, confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("Close") } }) }
+            selectedPlayer?.let { player -> AlertDialog(onDismissRequest = { selectedPlayer = null }, title = { Text(player.name) }, text = { Text("Recorded goals in ${competition.name}: ${player.goals}\nMatches with a recorded goal: ${player.matches}\nMatch examples: ${player.club}\n\nThis profile only shows scorer information supplied by the dataset; it does not invent age, position or career statistics.") }, confirmButton = { TextButton(onClick = { selectedPlayer = null }) { Text("Close") } }) }
         }
     }
 }
@@ -426,7 +426,7 @@ private fun ClubFirstApp() {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(Icons.Default.Person, null) }
                     Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) { Text(scorer.name, fontWeight = FontWeight.Bold); Text("Scored in: ${scorer.club}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Column(Modifier.weight(1f)) { Text(scorer.name, fontWeight = FontWeight.Bold); Text("${scorer.matches} matches recorded", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Text("${scorer.goals} goals", color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold)
                 }
             }
@@ -469,6 +469,11 @@ private fun ClubFirstApp() {
     val wins = played.count { (it.home == team && (it.homeGoals ?: 0) > (it.awayGoals ?: 0)) || (it.away == team && (it.awayGoals ?: 0) > (it.homeGoals ?: 0)) }
     val goalsFor = played.sumOf { if (it.home == team) it.homeGoals ?: 0 else it.awayGoals ?: 0 }
     val goalsAgainst = played.sumOf { if (it.home == team) it.awayGoals ?: 0 else it.homeGoals ?: 0 }
+    val recentForm = played.sortedBy { it.date }.takeLast(5).joinToString("") { match ->
+        val teamGoals = if (match.home == team) match.homeGoals ?: 0 else match.awayGoals ?: 0
+        val opponentGoals = if (match.home == team) match.awayGoals ?: 0 else match.homeGoals ?: 0
+        when { teamGoals > opponentGoals -> "W"; teamGoals < opponentGoals -> "L"; else -> "D" }
+    }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
             Box(Modifier.fillMaxWidth().height(210.dp)) {
@@ -491,6 +496,7 @@ private fun ClubFirstApp() {
                 StatBox("GD", (goalsFor - goalsAgainst).toString(), Modifier.weight(1f))
             }
         }
+        item { Text("RECENT FORM  ·  ${recentForm.ifBlank { "Not available" }}", Modifier.padding(horizontal = 18.dp), color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold) }
         item { Text("UPCOMING", Modifier.padding(horizontal = 18.dp), color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold) }
         if (upcoming.isEmpty()) item { InfoCard("No upcoming fixtures for this club are currently listed in the selected competition.") }
         items(upcoming.take(12)) { MatchCard(it) {} }
@@ -543,7 +549,8 @@ private fun ClubFirstApp() {
                 Text(buildString {
                     match.shotsHome?.let { append("Shots $it–${match.shotsAway ?: "—"}   ") }
                     match.cornersHome?.let { append("Corners $it–${match.cornersAway ?: "—"}   ") }
-                    match.yellowHome?.let { append("Yellow cards $it–${match.yellowAway ?: "—"}") }
+                    match.yellowHome?.let { append("Yellow cards $it–${match.yellowAway ?: "—"}   ") }
+                    match.redHome?.let { append("Red cards $it–${match.redAway ?: "—"}") }
                 }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (match.goalMinutes.isNotBlank()) Text("Goal minutes: ${match.goalMinutes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
