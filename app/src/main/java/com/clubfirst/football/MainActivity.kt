@@ -193,7 +193,7 @@ private fun ClubFirstApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("clubfirst", Context.MODE_PRIVATE) }
     var page by remember { mutableStateOf("Home") }
-    var competition by remember { mutableStateOf(FootballCatalog.competitions.first()) }
+    var competition by remember { mutableStateOf(FootballCatalog.competitions.firstOrNull { it.id == prefs.getString("competition", "epl") } ?: FootballCatalog.competitions.first()) }
     var results by remember { mutableStateOf(emptyList<MatchRecord>()) }
     var fixtures by remember { mutableStateOf(emptyList<MatchRecord>()) }
     var scorers by remember { mutableStateOf(emptyList<ScorerRecord>()) }
@@ -251,7 +251,7 @@ private fun ClubFirstApp() {
             if (searchOpen && search.isNotBlank()) {
                 SearchResults(search, competition, results, fixtures, onCompetition = { competition = it; page = "Matches"; searchOpen = false }, onTeam = { selectedTeam = it; page = "Club"; searchOpen = false })
             } else when (page) {
-                "Home" -> HomeScreen(competition, results, fixtures, loading, dataError, onCompetition = { competition = it; page = "Matches" }, onTeam = { selectedTeam = it; page = "Club" }, onNavigate = { page = it }, modifier = modifier)
+                "Home" -> HomeScreen(competition, results, fixtures, loading, dataError, savedTeams, onCompetition = { competition = it; prefs.edit().putString("competition", it.id).apply(); page = "Matches" }, onTeam = { selectedTeam = it; page = "Club" }, onNavigate = { page = it }, modifier = modifier)
                 "Explore" -> ExploreScreen(competition, onSelect = { competition = it; page = "Matches" }, modifier = modifier)
                 "Matches" -> MatchesScreen(competition, results, fixtures, loading, dataError, onTeam = { selectedTeam = it; page = "Club" }, onRefresh = { reloadToken++ }, modifier = modifier)
                 "Players" -> PlayersScreen(competition, scorers, loading, onPlayer = { selectedPlayer = it }, modifier = modifier)
@@ -268,7 +268,7 @@ private fun ClubFirstApp() {
 }
 
 @Composable private fun HomeScreen(
-    competition: Competition, results: List<MatchRecord>, fixtures: List<MatchRecord>, loading: Boolean, error: String,
+    competition: Competition, results: List<MatchRecord>, fixtures: List<MatchRecord>, loading: Boolean, error: String, savedTeams: Set<String>,
     onCompetition: (Competition) -> Unit, onTeam: (String) -> Unit, onNavigate: (String) -> Unit, modifier: Modifier
 ) {
     val table = remember(results) { buildTable(results) }
@@ -283,6 +283,22 @@ private fun ClubFirstApp() {
                     Text("FOOTBALL, WITHOUT BORDERS", color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text("Every league.\nEvery club.", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, lineHeight = 37.sp)
                     Text("Your worldwide football companion.", color = Color.White.copy(alpha = .9f))
+                }
+            }
+        }
+        if (savedTeams.isNotEmpty()) item {
+            Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionHeading("YOUR CLUBS", "Followed teams")
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    items(savedTeams.toList()) { team ->
+                        Surface(onClick = { onTeam(team) }, color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(14.dp)) {
+                            Row(Modifier.padding(horizontal = 13.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Bookmark, null, tint = Color(0xFFB7F36B), modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(7.dp))
+                                Text(team, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -523,6 +539,7 @@ private fun ClubFirstApp() {
                     match.yellowHome?.let { append("Yellow cards $it–${match.yellowAway ?: "—"}") }
                 }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (match.goalMinutes.isNotBlank()) Text("Goal minutes: ${match.goalMinutes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
