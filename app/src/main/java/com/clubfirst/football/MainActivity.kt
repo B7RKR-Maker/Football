@@ -249,10 +249,10 @@ private fun ClubFirstApp() {
         ) { padding ->
             val modifier = Modifier.padding(padding)
             if (searchOpen && search.isNotBlank()) {
-                SearchResults(search, competition, results, fixtures, onCompetition = { competition = it; page = "Matches"; searchOpen = false }, onTeam = { selectedTeam = it; page = "Club"; searchOpen = false })
+                SearchResults(search, competition, results, fixtures, onCompetition = { competition = it; prefs.edit().putString("competition", it.id).apply(); page = "Matches"; searchOpen = false }, onTeam = { selectedTeam = it; page = "Club"; searchOpen = false }, modifier = modifier)
             } else when (page) {
                 "Home" -> HomeScreen(competition, results, fixtures, loading, dataError, savedTeams, onCompetition = { competition = it; prefs.edit().putString("competition", it.id).apply(); page = "Matches" }, onTeam = { selectedTeam = it; page = "Club" }, onNavigate = { page = it }, modifier = modifier)
-                "Explore" -> ExploreScreen(competition, onSelect = { competition = it; page = "Matches" }, modifier = modifier)
+                "Explore" -> ExploreScreen(competition, onSelect = { competition = it; prefs.edit().putString("competition", it.id).apply(); page = "Matches" }, modifier = modifier)
                 "Matches" -> MatchesScreen(competition, results, fixtures, loading, dataError, onTeam = { selectedTeam = it; page = "Club" }, onRefresh = { reloadToken++ }, modifier = modifier)
                 "Players" -> PlayersScreen(competition, scorers, loading, onPlayer = { selectedPlayer = it }, modifier = modifier)
                 "News" -> NewsScreen(news, newsLoading, onOpen = { openUrl(context, it) }, modifier = modifier)
