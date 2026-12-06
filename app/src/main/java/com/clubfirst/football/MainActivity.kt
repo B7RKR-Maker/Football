@@ -67,7 +67,7 @@ private suspend fun fetchText(url: String): String = withContext(Dispatchers.IO)
     } finally { connection.disconnect() }
 }
 
-private fun csvRows(raw: String): List<List<String>> {
+private suspend fun fetchCached(context: Context, key: String, url: String): String {\n    val prefs = context.getSharedPreferences("clubfirst_data", Context.MODE_PRIVATE)\n    return runCatching { fetchText(url).also { prefs.edit().putString(key, it).apply() } }\n        .getOrElse { prefs.getString(key, "").orEmpty() }\n}\n\nprivate fun csvRows(raw: String): List<List<String>> {
     val rows = mutableListOf<List<String>>()
     var row = mutableListOf<String>()
     val field = StringBuilder()
@@ -118,17 +118,17 @@ private fun parseMatches(raw: String, results: Boolean): List<MatchRecord> {
     }
 }
 
-private suspend fun loadCompetition(competition: Competition): Pair<List<MatchRecord>, List<MatchRecord>> {
+private suspend fun loadCompetition(context: Context, competition: Competition): Pair<List<MatchRecord>, List<MatchRecord>> {
     val base = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/${competition.folder}"
-    val results = runCatching { parseMatches(fetchText("$base/results_${FootballCatalog.SEASON}.csv"), true) }.getOrDefault(emptyList())
-    val fixtures = runCatching { parseMatches(fetchText("$base/fixtures_${FootballCatalog.SEASON}.csv"), false) }.getOrDefault(emptyList())
+    val results = runCatching { parseMatches(fetchCached(context, "${competition.id}_results", "$base/results_${FootballCatalog.SEASON}.csv"), true) }.getOrDefault(emptyList())
+    val fixtures = runCatching { parseMatches(fetchCached(context, "${competition.id}_fixtures", "$base/fixtures_${FootballCatalog.SEASON}.csv"), false) }.getOrDefault(emptyList())
     return results to fixtures
 }
 
-private suspend fun loadScorers(competition: Competition): List<ScorerRecord> = withContext(Dispatchers.IO) {
+private suspend fun loadScorers(context: Context, competition: Competition): List<ScorerRecord> = withContext(Dispatchers.IO) {
     val url = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/${competition.folder}/goals_${FootballCatalog.SEASON}.csv"
     runCatching {
-        val rows = csvRows(fetchText(url))
+        val rows = csvRows(fetchCached(context, "${competition.id}_goals", url))
         if (rows.size < 2) return@runCatching emptyList()
         val h = rows.first().mapIndexed { i, s -> s.lowercase(Locale.UK) to i }.toMap()
         fun v(row: List<String>, key: String) = row.getOrNull(h[key] ?: -1).orEmpty()
@@ -139,9 +139,9 @@ private suspend fun loadScorers(competition: Competition): List<ScorerRecord> = 
     }.getOrDefault(emptyList())
 }
 
-private suspend fun loadNews(): List<NewsStory> = withContext(Dispatchers.IO) {
+private suspend fun loadNews(context: Context): List<NewsStory> = withContext(Dispatchers.IO) {
     runCatching {
-        val raw = fetchText("https://feeds.bbci.co.uk/sport/football/rss.xml")
+        val raw = fetchCached(context, "bbc_football_rss", "https://feeds.bbci.co.uk/sport/football/rss.xml")
         val parser = XmlPullParserFactory.newInstance().newPullParser()
         parser.setInput(raw.reader())
         val out = mutableListOf<NewsStory>()
@@ -205,14 +205,14 @@ private fun ClubFirstApp() {
 
     LaunchedEffect(competition.id, reloadToken) {
         loading = true; dataError = ""
-        val loaded = loadCompetition(competition)
+        val loaded = loadCompetition(context, competition)
         results = loaded.first; fixtures = loaded.second
-        scorers = loadScorers(competition)
+        scorers = loadScorers(context, competition)
         if (results.isEmpty() && fixtures.isEmpty()) dataError = "This competition's data file is currently unavailable. Try another competition or refresh later."
         loading = false
     }
     LaunchedEffect(page) {
-        if (page == "News" && news.isEmpty()) { newsLoading = true; news = loadNews(); newsLoading = false }
+        if (page == "News" && news.isEmpty()) { newsLoading = true; news = loadNews(context); newsLoading = false }
     }
 
     val accent = Color(0xFFB7F36B)
