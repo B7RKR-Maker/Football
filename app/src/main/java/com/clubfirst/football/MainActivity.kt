@@ -35,7 +35,8 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale\nimport java.time.LocalDate
+import java.util.Locale
+import java.time.LocalDate
 
 private const val HERO = "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=1400&auto=format&fit=crop"
 private const val ACTION = "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=1200&auto=format&fit=crop"
@@ -273,8 +274,7 @@ private fun ClubFirstApp() {
                 Box(Modifier.fillMaxSize().background(Color(0x99060B12)))
                 Column(Modifier.align(Alignment.BottomStart).padding(22.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("FOOTBALL, WITHOUT BORDERS", color = Color(0xFFB7F36B), fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                    Text("Every league.
-Every club.", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, lineHeight = 37.sp)
+                    Text("Every league.\nEvery club.", color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black, lineHeight = 37.sp)
                     Text("Your worldwide football companion.", color = Color.White.copy(alpha = .9f))
                 }
             }
