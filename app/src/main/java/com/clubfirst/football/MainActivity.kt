@@ -192,7 +192,8 @@ private fun ClubFirstApp() {
     var fixtures by remember { mutableStateOf(emptyList<MatchRecord>()) }
     var scorers by remember { mutableStateOf(emptyList<ScorerRecord>()) }
     var news by remember { mutableStateOf(emptyList<NewsStory>()) }
-    var loading by remember { mutableStateOf(false) }\n    var reloadToken by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var reloadToken by remember { mutableIntStateOf(0) }
     var dataError by remember { mutableStateOf("") }
     var newsLoading by remember { mutableStateOf(false) }
     var selectedTeam by remember { mutableStateOf("") }
