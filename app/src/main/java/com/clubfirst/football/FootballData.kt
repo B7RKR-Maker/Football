@@ -102,7 +102,7 @@ data class MatchRecord(
     val goalMinutes: String = ""
 ) { val played: Boolean get() = homeGoals != null && awayGoals != null }
 
-data class TableRow(val team: String, val played: Int, val won: Int, val drawn: Int, val lost: Int, val goalsFor: Int, val goalsAgainst: Int, val points: Int) {
+data class TableRow(val team: String, val played: Int, val won: Int, val drawn: Int, val lost: Int, val goalsFor: Int, val goalsAgainst: Int, val points: Int, val form: String = "") {
     val goalDifference: Int get() = goalsFor - goalsAgainst
 }
 data class ScorerRecord(val name: String, val club: String, val goals: Int)
