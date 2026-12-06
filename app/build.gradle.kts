@@ -10,8 +10,8 @@ android {
         applicationId = "com.clubfirst.football"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.4"
+        versionCode = 3
+        versionName = "0.2.0"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -29,6 +29,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
